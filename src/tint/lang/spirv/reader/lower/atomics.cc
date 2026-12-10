@@ -32,6 +32,7 @@
 #include "src/tint/lang/core/ir/builder.h"
 #include "src/tint/lang/core/ir/clone_context.h"
 #include "src/tint/lang/core/ir/module.h"
+#include "src/tint/lang/core/ir/phony.h"
 #include "src/tint/lang/core/ir/validator/validate.h"
 #include "src/tint/lang/core/type/builtin_structs.h"
 #include "src/tint/lang/core/type/matrix.h"
@@ -487,6 +488,8 @@ struct State {
     }
 
     void ConvertUsagesToAtomic(core::ir::Value* val) {
+        // apple-wasm: discards of atomic interface variables (`_ = buf`) are dropped after the walk.
+        Vector<core::ir::Phony*, 4> phonies;
         val->ForEachUseUnsorted([&](const core::ir::Usage& usage) {
             auto* inst = usage.instruction;
 
@@ -561,8 +564,12 @@ struct State {
                     TINT_IR_ASSERT(ir,
                                    bc->Args()[0]->Type()->UnwrapPtr()->Is<core::type::Atomic>());
                 },
+                [&](core::ir::Phony* p) { phonies.Push(p); },
                 TINT_ICE_ON_NO_MATCH);
         });
+        for (auto* p : phonies) {
+            p->Destroy();
+        }
     }
 
     // The user calls need to check all of the parameters which were converted

@@ -65,6 +65,7 @@ TINT_END_DISABLE_WARNING(NEWLINE_EOF);
 #include "src/tint/lang/core/ir/module.h"
 #include "src/tint/lang/core/ir/referenced_module_vars.h"
 #include "src/tint/lang/core/ir/validator/validate.h"
+#include "src/tint/lang/core/type/memory_view.h"
 #include "src/tint/lang/core/type/builtin_structs.h"
 #include "src/tint/lang/spirv/builtin_fn.h"
 #include "src/tint/lang/spirv/ir/builtin_call.h"
@@ -94,7 +95,7 @@ struct ReplacementValue {
 };
 
 /// The SPIR-V environment that we validate against.
-constexpr auto kTargetEnv = SPV_ENV_VULKAN_1_1;
+constexpr auto kTargetEnv = SPV_ENV_VULKAN_1_3;  // apple-wasm: metal2vulkan emits SPIR-V 1.5
 
 /// @returns true if the given type is a handle type (image, sampler, or sampled image)
 bool IsHandleType(const spvtools::opt::analysis::Type* type) {
@@ -333,6 +334,12 @@ class Parser {
             auto* func = *(functions_.Get(spv_id));
             for (uint32_t i = 3; i < entry_point.NumInOperands(); ++i) {
                 auto* val = Value(entry_point.GetSingleWordInOperand(i));
+                // apple-wasm: a texture or sampler takes no reference (WGSL cannot take its
+                // address); bindings stay in the interface by their declaration.
+                if (auto* mv = val->Type()->As<core::type::MemoryView>();
+                    mv && mv->AddressSpace() == core::AddressSpace::kHandle) {
+                    continue;
+                }
                 b_.Phony(val)->InsertBefore(func->Block()->Front());
             }
         }

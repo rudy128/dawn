@@ -650,7 +650,7 @@ var LibraryWebGPU = {
           let configsPtr = {{{ gpu.NULLPTR }}};
           if (info.subgroupMatrixConfigs) {
             configCount = info.subgroupMatrixConfigs.length;
-            configsPtr = _malloc(configCount * {{{ C_STRUCTS.WGPUSubgroupMatrixConfig.__size__ }}});
+            configsPtr = Number(_malloc({{{ gpu.passAsPointer('configCount * ' + C_STRUCTS.WGPUSubgroupMatrixConfig.__size__) }}}));
             for (const [i, cfg] of info.subgroupMatrixConfigs.entries()) {
               const ptr = configsPtr + i * {{{ C_STRUCTS.WGPUSubgroupMatrixConfig.__size__ }}};
               const componentType = WebGPU.SubgroupMatrixComponentType.indexOf(cfg.componentType);
@@ -774,7 +774,7 @@ var LibraryWebGPU = {
     var adapter = WebGPU.getJsObject(adapterPtr);
 
     // Always allocate enough space for all the features, though some may be unused.
-    var featuresPtr = _malloc(adapter.features.size * 4);
+    var featuresPtr = Number(_malloc({{{ gpu.passAsPointer('adapter.features.size * 4') }}}));
     var offset = 0;
     var numFeatures = 0;
     for (const feature of adapter.features) {
@@ -1032,9 +1032,9 @@ var LibraryWebGPU = {
 #endif
       return {{{ gpu.NULLPTR }}};
     }
-    var data = _memalign(16, mapped.byteLength);
+    var data = Number(_memalign({{{ gpu.passAsPointer('16') }}}, {{{ gpu.passAsPointer('mapped.byteLength') }}}));
     HEAPU8.set(new Uint8Array(mapped), data);
-    WebGPU.Internals.bufferOnUnmaps[bufferPtr].push(() => _free(data));
+    WebGPU.Internals.bufferOnUnmaps[bufferPtr].push(() => _free({{{ gpu.passAsPointer('data') }}}));
     return data;
   },
 
@@ -1059,11 +1059,11 @@ var LibraryWebGPU = {
       return {{{ gpu.NULLPTR }}};
     }
 
-    var data = _memalign(16, mapped.byteLength);
-    HEAPU8.fill(0, data, mapped.byteLength);
+    var data = Number(_memalign({{{ gpu.passAsPointer('16') }}}, {{{ gpu.passAsPointer('mapped.byteLength') }}}));
+    HEAPU8.fill(0, data, data + mapped.byteLength);
     WebGPU.Internals.bufferOnUnmaps[bufferPtr].push(() => {
       new Uint8Array(mapped).set(HEAPU8.subarray(data, data + mapped.byteLength));
-      _free(data);
+      _free({{{ gpu.passAsPointer('data') }}});
     });
     return data;
   },
@@ -1936,7 +1936,7 @@ var LibraryWebGPU = {
     var device = WebGPU.getJsObject(devicePtr);
 
     // Always allocate enough space for all the features, though some may be unused.
-    var featuresPtr = _malloc(device.features.size * 4);
+    var featuresPtr = Number(_malloc({{{ gpu.passAsPointer('device.features.size * 4') }}}));
     var offset = 0;
     var numFeatures = 0;
     for (const feature of device.features) {
@@ -2054,7 +2054,7 @@ var LibraryWebGPU = {
 
   wgpuInstanceGetWGSLLanguageFeatures: (instance, supportedFeatures) => {
     // Always allocate enough space for all the features, though some may be unused.
-    var featuresPtr = _malloc(navigator.gpu.wgslLanguageFeatures.size * 4);
+    var featuresPtr = Number(_malloc({{{ gpu.passAsPointer('navigator.gpu.wgslLanguageFeatures.size * 4') }}}));
     var offset = 0;
     var numFeatures = 0;
     for (const feature of navigator.gpu.wgslLanguageFeatures) {
@@ -2533,13 +2533,13 @@ var LibraryWebGPU = {
             totalMessagesSize += messageLength;
             messageLengths.push(messageLength);
           }
-          var messagesPtr = _malloc(totalMessagesSize);
+          var messagesPtr = Number(_malloc({{{ gpu.passAsPointer('totalMessagesSize') }}}));
 
           // Allocate space for all WGPUCompilationMessage values.
-          var compilationMessagesPtr = _malloc({{{ C_STRUCTS.WGPUCompilationMessage.__size__ }}} * messageCount);
+          var compilationMessagesPtr = Number(_malloc({{{ gpu.passAsPointer(C_STRUCTS.WGPUCompilationMessage.__size__ + ' * messageCount') }}}));
           {{{ makeSetValue('compilationInfoPtr', C_STRUCTS.WGPUCompilationInfo.messages, 'compilationMessagesPtr', '*') }}};
           // Allocate space for all WGPUDawnCompilationMessageUtf16 values.
-          var utf16sPtr = _malloc({{{ C_STRUCTS.WGPUDawnCompilationMessageUtf16.__size__ }}} * messageCount);
+          var utf16sPtr = Number(_malloc({{{ gpu.passAsPointer(C_STRUCTS.WGPUDawnCompilationMessageUtf16.__size__ + ' * messageCount') }}}));
           // Fill in the arrays and link the pointers.
           for (var i = 0; i < messageCount; ++i) {
             var compilationMessage = compilationInfo.messages[i];

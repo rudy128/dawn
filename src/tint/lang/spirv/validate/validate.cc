@@ -71,6 +71,7 @@ Result<SuccessType> Validate(std::span<const uint32_t> spirv, const Options& opt
     spvtools::ValidatorOptions val_opts;
     val_opts.SetFriendlyNames(false);
     val_opts.SetUniformBufferStandardLayout(options.uniform_buffer_standard_layout);
+    val_opts.SetScalarBlockLayout(true);  // apple-wasm
 
     if (tools.Validate(spirv.data(), spirv.size(), val_opts)) {
         return Success;

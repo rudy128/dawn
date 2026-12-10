@@ -33,6 +33,7 @@
 #include <utility>
 #include <vector>
 
+#include "src/tint/lang/core/ir/phony.h"
 #include "src/tint/lang/core/ir/builder.h"
 #include "src/tint/lang/core/ir/clone_context.h"
 #include "src/tint/lang/core/ir/module.h"
@@ -495,6 +496,8 @@ struct State {
     };
 
     void ConvertUsagesToTexture(core::ir::Value* val) {
+        // apple-wasm: discards of the texture (`_ = t`) are dropped after the walk.
+        Vector<core::ir::Phony*, 4> phonies;
         val->ForEachUseUnsorted([&](const core::ir::Usage& usage) {
             auto* inst = usage.instruction;
 
@@ -508,8 +511,12 @@ struct State {
                 },  //
                 [&](core::ir::UserCall* uc) { user_calls_to_convert_.Add(uc); },
                 [&](core::ir::BuiltinCall*) {},  //
+                [&](core::ir::Phony* p) { phonies.Push(p); },  //
                 TINT_ICE_ON_NO_MATCH);
         });
+        for (auto* p : phonies) {
+            p->Destroy();
+        }
     }
 
     // The user calls need to check all of the parameters which were converted

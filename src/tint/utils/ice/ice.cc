@@ -41,6 +41,10 @@ InternalCompilerError::InternalCompilerError(const char* file,
                                              InternalCompilerErrorCallback callback)
     : file_(file), line_(line), callback_info_(callback) {}
 
+// apple-wasm: an embedder that translates shaders inside a long-lived process (the Vulkan device
+// over WebGPU) leaves the failed translation instead of terminating, where it defines this.
+extern "C" __attribute__((weak)) void vkw_tint_ice_escape(const char* message);
+
 TINT_BEGIN_DISABLE_WARNING(DESTRUCTOR_NEVER_RETURNS);
 InternalCompilerError::~InternalCompilerError() {
     std::ostringstream err;
@@ -63,6 +67,9 @@ InternalCompilerError::~InternalCompilerError() {
         std::cerr << err.str();
     }
 
+    if (vkw_tint_ice_escape) {
+        vkw_tint_ice_escape(err.str().c_str());
+    }
     debugger::Break();
 
 #if defined(_MSC_VER) && !defined(__clang__)
